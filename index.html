@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy Birthday Galaxy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050108;
+      font-family: 'Poppins', sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    canvas#galaxyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Intro screen */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(190, 24, 93, 0.25) 0%, rgba(10, 2, 16, 0.96) 70%);
+      transition: opacity 0.8s ease, transform 0.8s ease, visibility 0.8s ease;
+    }
+
+    #intro-screen.hidden {
+      opacity: 0;
+      transform: scale(1.08);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 40px 28px;
+      border-radius: 28px;
+      background: rgba(25, 6, 20, 0.55);
+      border: 1px solid rgba(255, 120, 180, 0.28);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(236, 72, 153, 0.2);
+      text-align: center;
+    }
+
+    .pulse-heart {
+      font-size: 56px;
+      margin-bottom: 14px;
+      display: inline-block;
+      filter: drop-shadow(0 0 18px rgba(255, 77, 148, 0.85));
+      animation: heartbeat 1.4s infinite ease-in-out;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.16); }
+      45% { transform: scale(1.04); }
+      65% { transform: scale(1.12); }
+    }
+
+    .glass-card h1 {
+      font-size: 27px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #ffd1e6, #ff69b4, #ffe3ef);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .glass-card p {
+      font-size: 15px;
+      line-height: 1.7;
+      color: rgba(255, 228, 240, 0.88);
+      margin-bottom: 28px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 192, 220, 0.6);
+      background: linear-gradient(135deg, #be123c, #ec4899, #f472b6);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(236, 72, 153, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .pill-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 36px rgba(236, 72, 153, 0.65);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Galaxy overlay controls */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 26px 20px 34px;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+
+    #ui-overlay.visible {
+      opacity: 1;
+    }
+
+    .hint-text {
+      font-size: 13px;
+      color: rgba(255, 220, 236, 0.72);
+      background: rgba(15, 3, 14, 0.45);
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 130, 185, 0.2);
+      backdrop-filter: blur(8px);
+    }
+
+    #open-card-btn {
+      pointer-events: auto;
+      padding: 13px 30px;
+      font-size: 15px;
+    }
+
+    /* Birthday message card modal */
+    #message-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 2, 12, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #message-modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .message-box {
+      width: 100%;
+      max-width: 420px;
+      padding: 36px 28px 30px;
+      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(45, 9, 30, 0.92), rgba(18, 4, 18, 0.95));
+      border: 1px solid rgba(255, 130, 185, 0.38);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 45px rgba(236, 72, 153, 0.28);
+      text-align: center;
+      transform: translateY(24px) scale(0.95);
+      transition: transform 0.45s ease;
+    }
+
+    #message-modal.open .message-box {
+      transform: translateY(0) scale(1);
+    }
+
+    .message-box .mini-icon {
+      font-size: 40px;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    .message-box h2 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      color: #ffcae2;
+    }
+
+    .message-box .letter {
+      font-size: 15.5px;
+      line-height: 1.9;
+      color: rgba(255, 240, 247, 0.94);
+      margin-bottom: 24px;
+      white-space: pre-line;
+    }
+
+    .close-btn {
+      padding: 11px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 160, 200, 0.45);
+      background: rgba(255, 105, 180, 0.16);
+      color: #ffe4f0;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.25s ease;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 105, 180, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="galaxyCanvas"></canvas>
+
+  <!-- Intro screen -->
+  <div id="intro-screen">
+    <div class="glass-card">
+      <div class="pulse-heart">💗</div>
+      <h1>A Galaxy for You</h1>
+      <p>I made a little universe spinning around your birthday—filled with warmth, light, and wishes for you.</p>
+      <button class="pill-btn" id="enter-btn">Enter the Galaxy ✨</button>
+    </div>
+  </div>
+
+  <!-- Galaxy overlay -->
+  <div id="ui-overlay">
+    <div class="hint-text">Drag to rotate • Pinch or scroll to zoom</div>
+    <button class="pill-btn" id="open-card-btn">Open Birthday Card 💌</button>
+  </div>
+
+  <!-- Birthday message card -->
+  <div id="message-modal">
+    <div class="message-box">
+      <div class="mini-icon">🎂💖</div>
+      <h2>Happy Birthday</h2>
+      <div class="letter">Today is special because it is yours ✨
+Wishing you a year full of joy, peace of mind, and moments that make your heart smile.
+Your presence brings warmth everywhere you go, and you deserve the kindest days and truest feelings.
+
+Happy birthday—here is to many more bright years ahead 💗</div>
+      <button class="close-btn" id="close-card-btn">Back to Galaxy</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+  <script>
+    const canvas = document.getElementById('galaxyCanvas');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 6.5, 19);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x050108, 1);
+
+    function createGlowTexture(colorInner, colorOuter) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, colorInner);
+      g.addColorStop(0.35, colorOuter);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const glowTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,80,155,0.6)');
+
+    function createTextSprite(text) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.font = 'bold 42px Poppins, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#ff4d94';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ffe6f2';
+      ctx.fillText(text, 256, 64);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(5.4, 1.35, 1);
+      return sprite;
+    }
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // 1. Background stars
+    const starsGeo = new THREE.BufferGeometry();
+    const starCount = 1200;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 140;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 140;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 140;
+    }
+    starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starsMat = new THREE.PointsMaterial({
+      size: 0.45,
+      map: glowTex,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    scene.add(new THREE.Points(starsGeo, starsMat));
+
+    // 2. Swirling galaxy vortex
+    const galaxyGroup = new THREE.Group();
+    galaxyGroup.position.y = -3.6;
+    worldGroup.add(galaxyGroup);
+
+    const gCount = 9000;
+    const gPos = new Float32Array(gCount * 3);
+    const gCol = new Float32Array(gCount * 3);
+    const cInside = new THREE.Color('#ffebf5');
+    const cMid = new THREE.Color('#ff3e8d');
+    const cOut = new THREE.Color('#7a0c3e');
+
+    for (let i = 0; i < gCount; i++) {
+      const r = Math.random() * 11.5;
+      const arms = 5;
+      const branchAngle = ((i % arms) / arms) * Math.PI * 2;
+      const spinAngle = r * 0.78;
+      const randX = Math.pow(Math.random(), 2.2) * (Math.random() < 0.5 ? 1 : -1) * (0.28 * r + 0.2);
+      const randY = Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 0.45;
+      const randZ = Math.pow(Math.random(), 2.2) * (Math.random() < 0.5 ? 1 : -1) * (0.28 * r + 0.2);
+
+      gPos[i * 3] = Math.cos(branchAngle + spinAngle) * r + randX;
+      gPos[i * 3 + 1] = randY;
+      gPos[i * 3 + 2] = Math.sin(branchAngle + spinAngle) * r + randZ;
+
+      const mix = r / 11.5;
+      const col = mix < 0.45
+        ? cInside.clone().lerp(cMid, mix / 0.45)
+        : cMid.clone().lerp(cOut, (mix - 0.45) / 0.55);
+
+      gCol[i * 3] = col.r;
+      gCol[i * 3 + 1] = col.g;
+      gCol[i * 3 + 2] = col.b;
+    }
+
+    const gGeo = new THREE.BufferGeometry();
+    gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+    gGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+    const gMat = new THREE.PointsMaterial({
+      size: 0.24,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    galaxyGroup.add(new THREE.Points(gGeo, gMat));
+
+    // Glowing core
+    const coreMat = new THREE.SpriteMaterial({
+      map: createGlowTexture('rgba(255,255,255,1)', 'rgba(255,95,165,0.85)'),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const coreSprite = new THREE.Sprite(coreMat);
+    coreSprite.scale.set(4.5, 4.5, 1);
+    galaxyGroup.add(coreSprite);
+
+    // 3. Rising particle stream from galaxy to heart
+    const streamCount = 600;
+    const sPos = new Float32Array(streamCount * 3);
+    const sSpeed = new Float32Array(streamCount);
+    for (let i = 0; i < streamCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 0.65;
+      sPos[i * 3] = Math.cos(angle) * rad;
+      sPos[i * 3 + 1] = -3.6 + Math.random() * 4.5;
+      sPos[i * 3 + 2] = Math.sin(angle) * rad;
+      sSpeed[i] = 0.02 + Math.random() * 0.04;
+    }
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    const sMat = new THREE.PointsMaterial({
+      size: 0.22,
+      color: 0xff8dc2,
+      map: glowTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    worldGroup.add(new THREE.Points(sGeo, sMat));
+
+    // 4. Particles that fly in and assemble into the 3D heart
+    const heartGroup = new THREE.Group();
+    heartGroup.position.y = 2.6;
+    worldGroup.add(heartGroup);
+
+    const hCount = 4800;
+    const hPos = new Float32Array(hCount * 3);
+    const hTarget = new Float32Array(hCount * 3);
+    const hStart = new Float32Array(hCount * 3);
+    const hDelay = new Float32Array(hCount);
+    const hCol = new Float32Array(hCount * 3);
+    const hColor1 = new THREE.Color('#ff85c0');
+    const hColor2 = new THREE.Color('#e11d48');
+
+    for (let i = 0; i < hCount; i++) {
+      const t = Math.random() * Math.PI * 2;
+      let x = 16 * Math.pow(Math.sin(t), 3);
+      let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      const fill = Math.pow(Math.random(), 0.45);
+      x *= fill;
+      y *= fill;
+      const depth = (Math.random() - 0.5) * 7.5 * (1 - fill * 0.55);
+
+      const tx = x * 0.23;
+      const ty = y * 0.23;
+      const tz = depth * 0.23;
+
+      hTarget[i * 3] = tx;
+      hTarget[i * 3 + 1] = ty;
+      hTarget[i * 3 + 2] = tz;
+
+      // Scattered start positions (flying in from space & galaxy vortex)
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 14 + Math.random() * 24;
+      const sx = Math.cos(angle) * radius;
+      const sy = (Math.random() - 0.65) * 26;
+      const sz = Math.sin(angle) * radius;
+
+      hStart[i * 3] = sx;
+      hStart[i * 3 + 1] = sy;
+      hStart[i * 3 + 2] = sz;
+
+      hPos[i * 3] = sx;
+      hPos[i * 3 + 1] = sy;
+      hPos[i * 3 + 2] = sz;
+
+      hDelay[i] = Math.random() * 1.4; // staggered arrival for rushing effect
+
+      const c = hColor1.clone().lerp(hColor2, Math.random());
+      hCol[i * 3] = c.r;
+      hCol[i * 3 + 1] = c.g;
+      hCol[i * 3 + 2] = c.b;
+    }
+
+    const hGeo = new THREE.BufferGeometry();
+    hGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3));
+    hGeo.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
+    const hMat = new THREE.PointsMaterial({
+      size: 0.22,
+      map: glowTex,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const heartPoints = new THREE.Points(hGeo, hMat);
+    heartGroup.add(heartPoints);
+
+    // 5. Orbiting birthday phrases
+    const phrases = [
+      'Happy Birthday 💗',
+      'Best Year Ahead',
+      'Stay Shining ✨',
+      'Always Grateful',
+      'Made With Love'
+    ];
+    const orbitGroup = new THREE.Group();
+    orbitGroup.position.y = -2.2;
+    worldGroup.add(orbitGroup);
+
+    phrases.forEach((txt, idx) => {
+      const sprite = createTextSprite(txt);
+      const angle = (idx / phrases.length) * Math.PI * 2;
+      const radius = 9.2;
+      sprite.position.set(
+        Math.cos(angle) * radius,
+        (idx % 2 === 0 ? 0.8 : -0.4),
+        Math.sin(angle) * radius
+      );
+      orbitGroup.add(sprite);
+    });
+
+    // Drag & zoom controls
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+    let rotY = 0, rotX = 0.22;
+    let targetZoom = 19;
+
+    function startDrag(x, y) {
+      isDragging = true;
+      prevX = x;
+      prevY = y;
+    }
+    function moveDrag(x, y) {
+      if (!isDragging) return;
+      const dx = x - prevX;
+      const dy = y - prevY;
+      rotY += dx * 0.006;
+      rotX += dy * 0.005;
+      rotX = Math.max(-0.5, Math.min(0.85, rotX));
+      prevX = x;
+      prevY = y;
+    }
+    function endDrag() {
+      isDragging = false;
+    }
+
+    canvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    let lastPinchDist = null;
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      } else if (e.touches.length === 2) {
+        lastPinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 1) {
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      } else if (e.touches.length === 2 && lastPinchDist !== null) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        targetZoom -= (dist - lastPinchDist) * 0.04;
+        targetZoom = Math.max(9, Math.min(32, targetZoom));
+        lastPinchDist = dist;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      endDrag();
+      lastPinchDist = null;
+    });
+
+    canvas.addEventListener('wheel', e => {
+      targetZoom += e.deltaY * 0.015;
+      targetZoom = Math.max(9, Math.min(32, targetZoom));
+    }, { passive: true });
+
+    // Formation animation state
+    let started = false;
+    let formStartTime = 0;
+    const formDuration = 2.6; // seconds for each particle to rush in
+
+    // UI interactions
+    const introScreen = document.getElementById('intro-screen');
+    const enterBtn = document.getElementById('enter-btn');
+    const uiOverlay = document.getElementById('ui-overlay');
+    const openCardBtn = document.getElementById('open-card-btn');
+    const closeCardBtn = document.getElementById('close-card-btn');
+    const messageModal = document.getElementById('message-modal');
+
+    const clock = new THREE.Clock();
+
+    enterBtn.addEventListener('click', () => {
+      introScreen.classList.add('hidden');
+      uiOverlay.classList.add('visible');
+      started = true;
+      formStartTime = clock.getElapsedTime();
+    });
+
+    openCardBtn.addEventListener('click', () => {
+      messageModal.classList.add('open');
+    });
+
+    closeCardBtn.addEventListener('click', () => {
+      messageModal.classList.remove('open');
+    });
+
+    messageModal.addEventListener('click', (e) => {
+      if (e.target === messageModal) messageModal.classList.remove('open');
+    });
+
+    // Easing function for smooth particle rush
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      galaxyGroup.rotation.y += 0.0035;
+      orbitGroup.rotation.y -= 0.0025;
+
+      // Heart particle rushing -> forming -> spinning & pulsing
+      if (started) {
+        const elapsed = t - formStartTime;
+        const posArr = hGeo.attributes.position.array;
+        let allDone = true;
+
+        for (let i = 0; i < hCount; i++) {
+          const i3 = i * 3;
+          const localTime = elapsed - hDelay[i];
+          if (localTime <= 0) {
+            allDone = false;
+            continue;
+          }
+          const progress = Math.min(localTime / formDuration, 1);
+          if (progress < 1) allDone = false;
+          const ease = easeOutCubic(progress);
+
+          // Add a subtle swirl while rushing toward the heart shape
+          const swirl = (1 - ease) * 2.2;
+          const sx = hStart[i3] * Math.cos(swirl) - hStart[i3 + 2] * Math.sin(swirl);
+          const sz = hStart[i3] * Math.sin(swirl) + hStart[i3 + 2] * Math.cos(swirl);
+
+          posArr[i3] = sx + (hTarget[i3] - sx) * ease;
+          posArr[i3 + 1] = hStart[i3 + 1] + (hTarget[i3 + 1] - hStart[i3 + 1]) * ease;
+          posArr[i3 + 2] = sz + (hTarget[i3 + 2] - sz) * ease;
+        }
+        hGeo.attributes.position.needsUpdate = true;
+
+        // Start spinning and pulsing smoothly once mostly formed
+        if (elapsed > 2.2) {
+          const spinElapsed = elapsed - 2.2;
+          heartGroup.rotation.y = spinElapsed * 0.75;
+          const pulse = 1 + Math.sin(spinElapsed * 2.8) * 0.055;
+          heartGroup.scale.set(pulse, pulse, pulse);
+          heartGroup.position.y = 2.6 + Math.sin(spinElapsed * 1.6) * 0.18;
+        } else {
+          // Gentle tilt while particles are flying in
+          heartGroup.rotation.y = 0;
+        }
+      }
+
+      // Rising particle stream
+      const positions = sGeo.attributes.position.array;
+      for (let i = 0; i < streamCount; i++) {
+        positions[i * 3 + 1] += sSpeed[i];
+        if (positions[i * 3 + 1] > 1.2) {
+          positions[i * 3 + 1] = -3.6;
+        }
+      }
+      sGeo.attributes.position.needsUpdate = true;
+
+      // Camera rotation & zoom
+      worldGroup.rotation.y += (rotY - worldGroup.rotation.y) * 0.08;
+      worldGroup.rotation.x += (rotX - worldGroup.rotation.x) * 0.08;
+      camera.position.z += (targetZoom - camera.position.z) * 0.08;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
